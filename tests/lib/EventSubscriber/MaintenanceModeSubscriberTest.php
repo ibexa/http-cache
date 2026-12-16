@@ -27,27 +27,29 @@ final class MaintenanceModeSubscriberTest extends TestCase
         );
     }
 
-    public function testPurgesAllAndLogsWhenPurgeRequested(): void
-    {
+    /**
+     * @dataProvider provideForPurge
+     */
+    public function testPurgesAllAndLogsOnlyWhenPurgeRequested(
+        bool $purge,
+        int $expectedCalls
+    ): void {
         $purgeClient = $this->createMock(PurgeClientInterface::class);
-        $purgeClient->expects(self::once())->method('purgeAll');
+        $purgeClient->expects(self::exactly($expectedCalls))->method('purgeAll');
 
         $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects(self::once())->method('info');
+        $logger->expects(self::exactly($expectedCalls))->method('info');
 
         $subscriber = new MaintenanceModeSubscriber($purgeClient, $logger);
-        $subscriber->onMaintenanceModeEnabled(new MaintenanceModeEnabledEvent([], null, null, true));
+        $subscriber->onMaintenanceModeEnabled(new MaintenanceModeEnabledEvent([], null, null, $purge));
     }
 
-    public function testDoesNothingWhenPurgeNotRequested(): void
+    /**
+     * @return iterable<string, array{bool, int}>
+     */
+    public function provideForPurge(): iterable
     {
-        $purgeClient = $this->createMock(PurgeClientInterface::class);
-        $purgeClient->expects(self::never())->method('purgeAll');
-
-        $logger = $this->createMock(LoggerInterface::class);
-        $logger->expects(self::never())->method('info');
-
-        $subscriber = new MaintenanceModeSubscriber($purgeClient, $logger);
-        $subscriber->onMaintenanceModeEnabled(new MaintenanceModeEnabledEvent([], null, null, false));
+        yield 'purge requested' => [true, 1];
+        yield 'purge not requested' => [false, 0];
     }
 }
