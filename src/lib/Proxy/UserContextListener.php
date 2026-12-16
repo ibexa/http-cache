@@ -20,16 +20,29 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 class UserContextListener extends BaseUserContextListener
 {
     private const USER_HASH_HEADER = 'X-User-Context-Hash';
+    private const USER_HASH_ACCEPT_HEADER = 'application/vnd.fos.user-context-hash';
 
     public function preHandle(CacheEvent $event): void
     {
-        // Symfony copies the headers of the main request to ESI sub-requests, including the hash set by this listener.
-        // The parent would take it for a forged one and answer with 400.
         if ($event->getRequestType() === HttpKernelInterface::SUB_REQUEST) {
-            $event->getRequest()->headers->remove(self::USER_HASH_HEADER);
+            $this->removeCopiedUserContextHeaders($event->getRequest());
         }
 
         parent::preHandle($event);
+    }
+
+    /**
+     * Symfony copies the headers of the last main request to ESI sub-requests. They include the hash set by this
+     * listener or, when the hash was looked up for a previous sub-request, the Accept header of that lookup.
+     * The parent would take both for a forged request and answer with 400.
+     */
+    private function removeCopiedUserContextHeaders(Request $subRequest): void
+    {
+        $subRequest->headers->remove(self::USER_HASH_HEADER);
+
+        if ($subRequest->headers->get('Accept') === self::USER_HASH_ACCEPT_HEADER) {
+            $subRequest->headers->remove('Accept');
+        }
     }
 
     protected function cleanupHashLookupRequest(

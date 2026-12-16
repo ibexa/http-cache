@@ -31,18 +31,40 @@ final class UserContextListenerTest extends TestCase
     /** @var array<string, string|null> user context hashes received by the application, indexed by path */
     private array $receivedHashes = [];
 
-    public function testEsiFragmentIsRenderedWithUserContextHash(): void
-    {
-        $response = $this->createHttpCache()->handle($this->createPageRequest());
+    /**
+     * @dataProvider provideForMethods
+     */
+    public function testEsiFragmentsAreRenderedWithUserContextHash(
+        string $method,
+        ?string $expectedPageHash
+    ): void {
+        $response = $this->createHttpCache()->handle($this->createPageRequest($method));
 
-        self::assertSame('page with embedded content', $response->getContent());
-        self::assertSame(['/page' => 'user-hash', '/fragment' => 'user-hash'], $this->receivedHashes);
+        self::assertSame('page with first and second fragment', $response->getContent());
+        self::assertSame(
+            ['/page' => $expectedPageHash, '/first' => 'user-hash', '/second' => 'user-hash'],
+            $this->receivedHashes
+        );
     }
 
-    public function testUserContextHashSentByClientIsRejected(): void
+    /**
+     * @return iterable<string, array{string, string|null}>
+     */
+    public function provideForMethods(): iterable
     {
-        $request = $this->createPageRequest();
-        $request->headers->set(self::USER_HASH_HEADER, 'forged-hash');
+        yield 'hash looked up for the page' => [Request::METHOD_GET, 'user-hash'];
+        yield 'hash looked up for the first fragment' => [Request::METHOD_POST, null];
+    }
+
+    /**
+     * @dataProvider provideForForgedHeaders
+     */
+    public function testUserContextHeadersSentByClientAreRejected(
+        string $name,
+        string $value
+    ): void {
+        $request = $this->createPageRequest(Request::METHOD_GET);
+        $request->headers->set($name, $value);
 
         $response = $this->createHttpCache()->handle($request);
 
@@ -50,9 +72,18 @@ final class UserContextListenerTest extends TestCase
         self::assertSame([], $this->receivedHashes);
     }
 
-    private function createPageRequest(): Request
+    /**
+     * @return iterable<string, array{string, string}>
+     */
+    public function provideForForgedHeaders(): iterable
     {
-        return Request::create('/page', Request::METHOD_GET, [], ['eZSESSID' => 'session-id']);
+        yield 'hash' => [self::USER_HASH_HEADER, 'forged-hash'];
+        yield 'hash lookup' => ['Accept', 'application/vnd.fos.user-context-hash'];
+    }
+
+    private function createPageRequest(string $method): Request
+    {
+        return Request::create('/page', $method, [], ['eZSESSID' => 'session-id']);
     }
 
     private function createHttpCache(): HttpKernelInterface
@@ -86,12 +117,12 @@ final class UserContextListenerTest extends TestCase
 
         $this->receivedHashes[$path] = $request->headers->get(self::USER_HASH_HEADER);
 
-        if ($path === '/fragment') {
-            return new Response('embedded content');
+        if ($path !== '/page') {
+            return new Response(ltrim($path, '/'));
         }
 
         return new Response(
-            'page with <esi:include src="/fragment" onerror="continue" />',
+            'page with <esi:include src="/first" onerror="continue" /> and <esi:include src="/second" onerror="continue" /> fragment',
             Response::HTTP_OK,
             ['Content-Type' => 'text/html', 'Surrogate-Control' => 'content="ESI/1.0"']
         );
