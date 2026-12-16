@@ -20,7 +20,8 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 class UserContextListener extends BaseUserContextListener
 {
     private const USER_HASH_HEADER = 'X-User-Context-Hash';
-    private const USER_HASH_ACCEPT_HEADER = 'application/vnd.fos.user-context-hash';
+    private const ACCEPT_HEADER = 'Accept';
+    private const USER_HASH_ACCEPT = 'application/vnd.fos.user-context-hash';
 
     /** Accept header of the request the hash was last looked up for. */
     private ?string $originalAccept = null;
@@ -43,10 +44,10 @@ class UserContextListener extends BaseUserContextListener
     {
         $subRequest->headers->remove(self::USER_HASH_HEADER);
 
-        if ($subRequest->headers->get('Accept') === self::USER_HASH_ACCEPT_HEADER) {
-            $subRequest->headers->remove('Accept');
+        if ($subRequest->headers->get(self::ACCEPT_HEADER) === self::USER_HASH_ACCEPT) {
+            $subRequest->headers->remove(self::ACCEPT_HEADER);
             if ($this->originalAccept !== null) {
-                $subRequest->headers->set('Accept', $this->originalAccept);
+                $subRequest->headers->set(self::ACCEPT_HEADER, $this->originalAccept);
             }
         }
     }
@@ -56,7 +57,7 @@ class UserContextListener extends BaseUserContextListener
         Request $originalRequest
     ): void {
         parent::cleanupHashLookupRequest($hashLookupRequest, $originalRequest);
-        $this->originalAccept = $originalRequest->headers->get('Accept');
+        $this->originalAccept = $originalRequest->headers->get(self::ACCEPT_HEADER);
         // Embed the original request as we need it to match the SiteAccess.
         $hashLookupRequest->attributes->set('_ez_original_request', $originalRequest);
     }
