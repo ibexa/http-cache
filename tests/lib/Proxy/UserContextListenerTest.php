@@ -1,0 +1,99 @@
+<?php
+
+/**
+ * @copyright Copyright (C) Ibexa AS. All rights reserved.
+ * @license For full copyright and license information view LICENSE file distributed with this source code.
+ */
+declare(strict_types=1);
+
+namespace Ibexa\Tests\HttpCache\Proxy;
+
+use FOS\HttpCache\SymfonyCache\CacheInvalidation;
+use FOS\HttpCache\SymfonyCache\EventDispatchingHttpCache;
+use Ibexa\HttpCache\Proxy\UserContextListener;
+use PHPUnit\Framework\TestCase;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
+use Symfony\Component\HttpKernel\HttpCache\Esi;
+use Symfony\Component\HttpKernel\HttpCache\HttpCache;
+use Symfony\Component\HttpKernel\HttpCache\StoreInterface;
+use Symfony\Component\HttpKernel\HttpKernelInterface;
+
+/**
+ * Runs the listener within Symfony's HttpCache, which creates the ESI sub-requests.
+ *
+ * @covers \Ibexa\HttpCache\Proxy\UserContextListener
+ */
+final class UserContextListenerTest extends TestCase
+{
+    private const USER_HASH_HEADER = 'X-User-Context-Hash';
+
+    /** @var array<string, string|null> user context hashes received by the application, indexed by path */
+    private array $receivedHashes = [];
+
+    public function testEsiFragmentIsRenderedWithUserContextHash(): void
+    {
+        $response = $this->createHttpCache()->handle($this->createPageRequest());
+
+        self::assertSame('page with embedded content', $response->getContent());
+        self::assertSame(['/page' => 'user-hash', '/fragment' => 'user-hash'], $this->receivedHashes);
+    }
+
+    public function testUserContextHashSentByClientIsRejected(): void
+    {
+        $request = $this->createPageRequest();
+        $request->headers->set(self::USER_HASH_HEADER, 'forged-hash');
+
+        $response = $this->createHttpCache()->handle($request);
+
+        self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
+        self::assertSame([], $this->receivedHashes);
+    }
+
+    private function createPageRequest(): Request
+    {
+        return Request::create('/page', Request::METHOD_GET, [], ['eZSESSID' => 'session-id']);
+    }
+
+    private function createHttpCache(): HttpKernelInterface
+    {
+        $application = $this->createStub(HttpKernelInterface::class);
+        $application->method('handle')->willReturnCallback(
+            fn (Request $request): Response => $this->handleApplicationRequest($request)
+        );
+
+        $httpCache = new class($application, $this->createStub(StoreInterface::class), new Esi()) extends HttpCache implements CacheInvalidation {
+            use EventDispatchingHttpCache;
+
+            public function fetch(
+                Request $request,
+                $catch = false
+            ): Response {
+                return parent::fetch($request, $catch);
+            }
+        };
+        $httpCache->addSubscriber(new UserContextListener(['session_name_prefix' => 'eZSESSID']));
+
+        return $httpCache;
+    }
+
+    private function handleApplicationRequest(Request $request): Response
+    {
+        $path = $request->getPathInfo();
+        if ($path === '/_fos_user_context_hash') {
+            return new Response('', Response::HTTP_OK, [self::USER_HASH_HEADER => 'user-hash']);
+        }
+
+        $this->receivedHashes[$path] = $request->headers->get(self::USER_HASH_HEADER);
+
+        if ($path === '/fragment') {
+            return new Response('embedded content');
+        }
+
+        return new Response(
+            'page with <esi:include src="/fragment" onerror="continue" />',
+            Response::HTTP_OK,
+            ['Content-Type' => 'text/html', 'Surrogate-Control' => 'content="ESI/1.0"']
+        );
+    }
+}
