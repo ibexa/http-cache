@@ -22,6 +22,9 @@ class UserContextListener extends BaseUserContextListener
     private const USER_HASH_HEADER = 'X-User-Context-Hash';
     private const USER_HASH_ACCEPT_HEADER = 'application/vnd.fos.user-context-hash';
 
+    /** Accept header of the request the hash was last looked up for. */
+    private ?string $originalAccept = null;
+
     public function preHandle(CacheEvent $event): void
     {
         if ($event->getRequestType() === HttpKernelInterface::SUB_REQUEST) {
@@ -42,6 +45,9 @@ class UserContextListener extends BaseUserContextListener
 
         if ($subRequest->headers->get('Accept') === self::USER_HASH_ACCEPT_HEADER) {
             $subRequest->headers->remove('Accept');
+            if ($this->originalAccept !== null) {
+                $subRequest->headers->set('Accept', $this->originalAccept);
+            }
         }
     }
 
@@ -50,6 +56,7 @@ class UserContextListener extends BaseUserContextListener
         Request $originalRequest
     ): void {
         parent::cleanupHashLookupRequest($hashLookupRequest, $originalRequest);
+        $this->originalAccept = $originalRequest->headers->get('Accept');
         // Embed the original request as we need it to match the SiteAccess.
         $hashLookupRequest->attributes->set('_ez_original_request', $originalRequest);
     }

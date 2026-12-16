@@ -27,9 +27,13 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 final class UserContextListenerTest extends TestCase
 {
     private const USER_HASH_HEADER = 'X-User-Context-Hash';
+    private const CLIENT_ACCEPT = 'text/html,image/webp';
 
     /** @var array<string, string|null> user context hashes received by the application, indexed by path */
     private array $receivedHashes = [];
+
+    /** @var array<string, string|null> Accept headers received by the application, indexed by path */
+    private array $receivedAccepts = [];
 
     /**
      * @dataProvider provideForMethods
@@ -44,6 +48,10 @@ final class UserContextListenerTest extends TestCase
         self::assertSame(
             ['/page' => $expectedPageHash, '/first' => 'user-hash', '/second' => 'user-hash'],
             $this->receivedHashes
+        );
+        self::assertSame(
+            ['/page' => self::CLIENT_ACCEPT, '/first' => self::CLIENT_ACCEPT, '/second' => self::CLIENT_ACCEPT],
+            $this->receivedAccepts
         );
     }
 
@@ -83,7 +91,7 @@ final class UserContextListenerTest extends TestCase
 
     private function createPageRequest(string $method): Request
     {
-        return Request::create('/page', $method, [], ['eZSESSID' => 'session-id']);
+        return Request::create('/page', $method, [], ['eZSESSID' => 'session-id'], [], ['HTTP_ACCEPT' => self::CLIENT_ACCEPT]);
     }
 
     private function createHttpCache(): HttpKernelInterface
@@ -116,6 +124,7 @@ final class UserContextListenerTest extends TestCase
         }
 
         $this->receivedHashes[$path] = $request->headers->get(self::USER_HASH_HEADER);
+        $this->receivedAccepts[$path] = $request->headers->get('Accept');
 
         if ($path !== '/page') {
             return new Response(ltrim($path, '/'));
