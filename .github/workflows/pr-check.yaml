@@ -9,4 +9,4 @@ on:
 
 jobs:
   test-base-branch:
-    uses: ibexa/gh-workflows/.github/workflows/pr-check.yml@pr-check-temporary-dependencies
+    uses: ibexa/gh-workflows/.github/workflows/pr-check.yml@main
