@@ -11,6 +11,8 @@ namespace Ibexa\Tests\HttpCache\Proxy;
 use FOS\HttpCache\SymfonyCache\CacheInvalidation;
 use FOS\HttpCache\SymfonyCache\EventDispatchingHttpCache;
 use Ibexa\HttpCache\Proxy\UserContextListener;
+use PHPUnit\Framework\Attributes\CoversClass;
+use PHPUnit\Framework\Attributes\TestWith;
 use PHPUnit\Framework\TestCase;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -21,9 +23,8 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
 
 /**
  * Runs the listener within Symfony's HttpCache, which creates the ESI sub-requests.
- *
- * @covers \Ibexa\HttpCache\Proxy\UserContextListener
  */
+#[CoversClass(UserContextListener::class)]
 final class UserContextListenerTest extends TestCase
 {
     private const string USER_HASH_HEADER = 'X-User-Context-Hash';
@@ -35,9 +36,8 @@ final class UserContextListenerTest extends TestCase
     /** @var array<string, string|null> Accept headers received by the application, indexed by path */
     private array $receivedAccepts = [];
 
-    /**
-     * @dataProvider provideForMethods
-     */
+    #[TestWith([Request::METHOD_GET, 'user-hash'], 'hash looked up for the page')]
+    #[TestWith([Request::METHOD_POST, null], 'hash looked up for the first fragment')]
     public function testEsiFragmentsAreRenderedWithUserContextHash(
         string $method,
         ?string $expectedPageHash
@@ -55,18 +55,8 @@ final class UserContextListenerTest extends TestCase
         );
     }
 
-    /**
-     * @return iterable<string, array{string, string|null}>
-     */
-    public function provideForMethods(): iterable
-    {
-        yield 'hash looked up for the page' => [Request::METHOD_GET, 'user-hash'];
-        yield 'hash looked up for the first fragment' => [Request::METHOD_POST, null];
-    }
-
-    /**
-     * @dataProvider provideForForgedHeaders
-     */
+    #[TestWith([self::USER_HASH_HEADER, 'forged-hash'], 'hash')]
+    #[TestWith(['Accept', 'application/vnd.fos.user-context-hash'], 'hash lookup')]
     public function testUserContextHeadersSentByClientAreRejected(
         string $name,
         string $value
@@ -78,15 +68,6 @@ final class UserContextListenerTest extends TestCase
 
         self::assertSame(Response::HTTP_BAD_REQUEST, $response->getStatusCode());
         self::assertSame([], $this->receivedHashes);
-    }
-
-    /**
-     * @return iterable<string, array{string, string}>
-     */
-    public function provideForForgedHeaders(): iterable
-    {
-        yield 'hash' => [self::USER_HASH_HEADER, 'forged-hash'];
-        yield 'hash lookup' => ['Accept', 'application/vnd.fos.user-context-hash'];
     }
 
     private function createPageRequest(string $method): Request
