@@ -1,0 +1,55 @@
+<?php
+
+/**
+ * @copyright Copyright (C) Ibexa AS. All rights reserved.
+ * @license For full copyright and license information view LICENSE file distributed with this source code.
+ */
+declare(strict_types=1);
+
+namespace Ibexa\Tests\HttpCache\EventSubscriber;
+
+use Ibexa\Contracts\Core\MaintenanceMode\Event\MaintenanceModeEnabledEvent;
+use Ibexa\Contracts\HttpCache\PurgeClient\PurgeClientInterface;
+use Ibexa\HttpCache\EventSubscriber\MaintenanceModeSubscriber;
+use PHPUnit\Framework\TestCase;
+use Psr\Log\LoggerInterface;
+
+/**
+ * @covers \Ibexa\HttpCache\EventSubscriber\MaintenanceModeSubscriber
+ */
+final class MaintenanceModeSubscriberTest extends TestCase
+{
+    public function testSubscribesToEnabledEventOnly(): void
+    {
+        self::assertSame(
+            [MaintenanceModeEnabledEvent::class => 'onMaintenanceModeEnabled'],
+            MaintenanceModeSubscriber::getSubscribedEvents()
+        );
+    }
+
+    /**
+     * @dataProvider provideForPurge
+     */
+    public function testPurgesAllAndLogsOnlyWhenPurgeRequested(
+        bool $purge,
+        int $expectedCalls
+    ): void {
+        $purgeClient = $this->createMock(PurgeClientInterface::class);
+        $purgeClient->expects(self::exactly($expectedCalls))->method('purgeAll');
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::exactly($expectedCalls))->method('info');
+
+        $subscriber = new MaintenanceModeSubscriber($purgeClient, $logger);
+        $subscriber->onMaintenanceModeEnabled(new MaintenanceModeEnabledEvent([], null, null, $purge));
+    }
+
+    /**
+     * @return iterable<string, array{bool, int}>
+     */
+    public function provideForPurge(): iterable
+    {
+        yield 'purge requested' => [true, 1];
+        yield 'purge not requested' => [false, 0];
+    }
+}
