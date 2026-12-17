@@ -26,8 +26,8 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
  */
 final class UserContextListenerTest extends TestCase
 {
-    private const USER_HASH_HEADER = 'X-User-Context-Hash';
-    private const CLIENT_ACCEPT = 'text/html,image/webp';
+    private const string USER_HASH_HEADER = 'X-User-Context-Hash';
+    private const string CLIENT_ACCEPT = 'text/html,image/webp';
 
     /** @var array<string, string|null> user context hashes received by the application, indexed by path */
     private array $receivedHashes = [];

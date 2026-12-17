@@ -19,9 +19,9 @@ use Symfony\Component\HttpKernel\HttpKernelInterface;
  */
 class UserContextListener extends BaseUserContextListener
 {
-    private const USER_HASH_HEADER = 'X-User-Context-Hash';
-    private const ACCEPT_HEADER = 'Accept';
-    private const USER_HASH_ACCEPT = 'application/vnd.fos.user-context-hash';
+    private const string USER_HASH_HEADER = 'X-User-Context-Hash';
+    private const string ACCEPT_HEADER = 'Accept';
+    private const string USER_HASH_ACCEPT = 'application/vnd.fos.user-context-hash';
 
     /** Accept header of the request the hash was last looked up for. */
     private ?string $originalAccept = null;
