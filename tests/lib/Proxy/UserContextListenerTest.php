@@ -96,12 +96,12 @@ final class UserContextListenerTest extends TestCase
 
     private function createHttpCache(): HttpKernelInterface
     {
-        $application = $this->createStub(HttpKernelInterface::class);
+        $application = self::createStub(HttpKernelInterface::class);
         $application->method('handle')->willReturnCallback(
             fn (Request $request): Response => $this->handleApplicationRequest($request)
         );
 
-        $httpCache = new class($application, $this->createStub(StoreInterface::class), new Esi()) extends HttpCache implements CacheInvalidation {
+        $httpCache = new class($application, self::createStub(StoreInterface::class), new Esi()) extends HttpCache implements CacheInvalidation {
             use EventDispatchingHttpCache;
 
             public function fetch(
