@@ -9,7 +9,7 @@ on:
 jobs:
     symfony-cache:
         name: "Symfony Cache integration tests"
-        uses: ibexa/gh-workflows/.github/workflows/behat-ddev.yml@varnish-version-and-trusted-proxy
+        uses: ibexa/gh-workflows/.github/workflows/behat-ddev.yml@main
         secrets: inherit
         with:
             description: 'MySQL 8.0/Cohesivo'
@@ -20,7 +20,7 @@ jobs:
             test-suite: '--mode=standard --profile=httpCache --suite=symfonycache'
     varnish9:
         name: "Varnish 9 integration tests"
-        uses: ibexa/gh-workflows/.github/workflows/behat-ddev.yml@varnish-version-and-trusted-proxy
+        uses: ibexa/gh-workflows/.github/workflows/behat-ddev.yml@main
         secrets: inherit
         with:
             description: 'MySQL 8.0/Cohesivo/Varnish 9'
@@ -32,7 +32,7 @@ jobs:
             test-suite: '--mode=standard --profile=httpCache --suite=varnish9'
     varnish9-trusted-proxy:
         name: "Varnish 9 integration tests (trusted proxy)"
-        uses: ibexa/gh-workflows/.github/workflows/behat-ddev.yml@varnish-version-and-trusted-proxy
+        uses: ibexa/gh-workflows/.github/workflows/behat-ddev.yml@main
         secrets: inherit
         with:
             description: 'MySQL 8.0/Cohesivo/Varnish 9 (trusted proxy)'
@@ -45,7 +45,7 @@ jobs:
             test-suite: '--mode=standard --profile=httpCache --suite=varnish-trusted-proxy'
     varnish9-translation-aware:
         name: "Varnish 9 integration tests (translation-aware)"
-        uses: ibexa/gh-workflows/.github/workflows/behat-ddev.yml@varnish-version-and-trusted-proxy
+        uses: ibexa/gh-workflows/.github/workflows/behat-ddev.yml@main
         secrets: inherit
         with:
             description: 'MySQL 8.0/Cohesivo/Varnish 9'
@@ -58,7 +58,7 @@ jobs:
             test-suite: '--mode=standard --profile=httpCache --suite=varnish9-translation-aware'
     varnish9-token:
         name: "Varnish 9 integration tests with invalidate token"
-        uses: ibexa/gh-workflows/.github/workflows/behat-ddev.yml@varnish-version-and-trusted-proxy
+        uses: ibexa/gh-workflows/.github/workflows/behat-ddev.yml@main
         secrets: inherit
         with:
             description: 'MySQL 8.0/Cohesivo/Varnish 9'
