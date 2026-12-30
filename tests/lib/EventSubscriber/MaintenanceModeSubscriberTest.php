@@ -13,6 +13,7 @@ use Ibexa\Contracts\HttpCache\PurgeClient\PurgeClientInterface;
 use Ibexa\HttpCache\EventSubscriber\MaintenanceModeSubscriber;
 use PHPUnit\Framework\TestCase;
 use Psr\Log\LoggerInterface;
+use RuntimeException;
 
 /**
  * @covers \Ibexa\HttpCache\EventSubscriber\MaintenanceModeSubscriber
@@ -41,7 +42,7 @@ final class MaintenanceModeSubscriberTest extends TestCase
         $logger->expects(self::exactly($expectedCalls))->method('info');
 
         $subscriber = new MaintenanceModeSubscriber($purgeClient, $logger);
-        $subscriber->onMaintenanceModeEnabled(new MaintenanceModeEnabledEvent([], null, null, $purge));
+        $subscriber->onMaintenanceModeEnabled(new MaintenanceModeEnabledEvent(null, null, null, $purge));
     }
 
     /**
@@ -51,5 +52,21 @@ final class MaintenanceModeSubscriberTest extends TestCase
     {
         yield 'purge requested' => [true, 1];
         yield 'purge not requested' => [false, 0];
+    }
+
+    /**
+     * Maintenance mode is already stored when the event arrives: a failing purge is logged, not thrown.
+     */
+    public function testFailedPurgeIsLoggedAsErrorAndNotThrown(): void
+    {
+        $purgeClient = $this->createStub(PurgeClientInterface::class);
+        $purgeClient->method('purgeAll')->willThrowException(new RuntimeException('Varnish is unreachable'));
+
+        $logger = $this->createMock(LoggerInterface::class);
+        $logger->expects(self::once())->method('error')->with(self::stringContains('Varnish is unreachable'));
+        $logger->expects(self::never())->method('info');
+
+        (new MaintenanceModeSubscriber($purgeClient, $logger))
+            ->onMaintenanceModeEnabled(new MaintenanceModeEnabledEvent(null, null, null, true));
     }
 }

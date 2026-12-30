@@ -13,6 +13,7 @@ use Ibexa\Contracts\HttpCache\PurgeClient\PurgeClientInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
+use Throwable;
 
 /**
  * Purges the whole HTTP cache when maintenance mode is enabled with the purge option.
@@ -46,7 +47,17 @@ final class MaintenanceModeSubscriber implements EventSubscriberInterface
             return;
         }
 
-        $this->purgeClient->purgeAll();
+        // Maintenance mode is already stored at this point: a failing purge must not turn enabling into an error.
+        try {
+            $this->purgeClient->purgeAll();
+        } catch (Throwable $e) {
+            $this->logger->error(
+                'Maintenance mode was enabled, but purging the HTTP cache failed; purge it manually: ' . $e->getMessage(),
+                ['exception' => $e]
+            );
+
+            return;
+        }
 
         $this->logger->info('HTTP cache purged because maintenance mode was enabled.');
     }
