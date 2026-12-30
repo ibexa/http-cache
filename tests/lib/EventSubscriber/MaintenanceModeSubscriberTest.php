@@ -8,7 +8,8 @@ declare(strict_types=1);
 
 namespace Ibexa\Tests\HttpCache\EventSubscriber;
 
-use Ibexa\Contracts\Core\MaintenanceMode\Event\MaintenanceModeEnabledEvent;
+use Ibexa\Contracts\Core\MaintenanceMode\Event\MaintenanceModeChangedEvent;
+use Ibexa\Contracts\Core\MaintenanceMode\MaintenanceWindow;
 use Ibexa\Contracts\HttpCache\PurgeClient\PurgeClientInterface;
 use Ibexa\HttpCache\EventSubscriber\MaintenanceModeSubscriber;
 use PHPUnit\Framework\TestCase;
@@ -20,10 +21,10 @@ use RuntimeException;
  */
 final class MaintenanceModeSubscriberTest extends TestCase
 {
-    public function testSubscribesToEnabledEventOnly(): void
+    public function testSubscribesToChangedEvent(): void
     {
         self::assertSame(
-            [MaintenanceModeEnabledEvent::class => 'onMaintenanceModeEnabled'],
+            [MaintenanceModeChangedEvent::class => 'onMaintenanceModeChanged'],
             MaintenanceModeSubscriber::getSubscribedEvents()
         );
     }
@@ -42,7 +43,7 @@ final class MaintenanceModeSubscriberTest extends TestCase
         $logger->expects(self::exactly($expectedCalls))->method('info');
 
         $subscriber = new MaintenanceModeSubscriber($purgeClient, $logger);
-        $subscriber->onMaintenanceModeEnabled(new MaintenanceModeEnabledEvent(null, null, null, $purge));
+        $subscriber->onMaintenanceModeChanged(self::createEvent($purge));
     }
 
     /**
@@ -67,6 +68,11 @@ final class MaintenanceModeSubscriberTest extends TestCase
         $logger->expects(self::never())->method('info');
 
         (new MaintenanceModeSubscriber($purgeClient, $logger))
-            ->onMaintenanceModeEnabled(new MaintenanceModeEnabledEvent(null, null, null, true));
+            ->onMaintenanceModeChanged(self::createEvent(true));
+    }
+
+    private static function createEvent(bool $purge): MaintenanceModeChangedEvent
+    {
+        return new MaintenanceModeChangedEvent(null, new MaintenanceWindow(null, null, null), $purge);
     }
 }

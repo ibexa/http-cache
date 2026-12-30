@@ -8,7 +8,7 @@ declare(strict_types=1);
 
 namespace Ibexa\HttpCache\EventSubscriber;
 
-use Ibexa\Contracts\Core\MaintenanceMode\Event\MaintenanceModeEnabledEvent;
+use Ibexa\Contracts\Core\MaintenanceMode\Event\MaintenanceModeChangedEvent;
 use Ibexa\Contracts\HttpCache\PurgeClient\PurgeClientInterface;
 use Psr\Log\LoggerInterface;
 use Psr\Log\NullLogger;
@@ -37,11 +37,11 @@ final class MaintenanceModeSubscriber implements EventSubscriberInterface
     public static function getSubscribedEvents(): array
     {
         return [
-            MaintenanceModeEnabledEvent::class => 'onMaintenanceModeEnabled',
+            MaintenanceModeChangedEvent::class => 'onMaintenanceModeChanged',
         ];
     }
 
-    public function onMaintenanceModeEnabled(MaintenanceModeEnabledEvent $event): void
+    public function onMaintenanceModeChanged(MaintenanceModeChangedEvent $event): void
     {
         if (!$event->shouldPurge()) {
             return;
