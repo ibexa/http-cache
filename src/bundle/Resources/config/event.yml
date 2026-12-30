@@ -12,6 +12,11 @@ services:
             $contentHandler: '@Ibexa\Core\Persistence\Cache\ContentHandler'
             $isTranslationAware: '%ibexa.http_cache.translation_aware.enabled%'
 
+    Ibexa\HttpCache\EventSubscriber\MaintenanceModeSubscriber:
+        arguments:
+            $purgeClient: '@ibexa.http_cache.purge_client'
+            $logger: '@?logger'
+
     Ibexa\HttpCache\EventSubscriber\CachePurge\:
         resource: '../../../lib/EventSubscriber/CachePurge/*'
         exclude: '../../../lib/EventSubscriber/CachePurge/ContentEventsSubscriber.php'
